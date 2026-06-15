@@ -1,0 +1,559 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}کتابخانه رواق{% endblock %} </title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    .dropdown-menu { display: none; }
+    .dropdown-menu.active { display: block; }
+    .favorite-btn, .remove-btn, .details-btn {
+      transition: background-color 0.3s ease;
+    }
+    .favorite-btn:hover {
+      background-color: #059669; /* Darker green for Add to Favorites */
+    }
+    .remove-btn:hover {
+      background-color: #dc2626; /* Darker red for Remove */
+    }
+    .details-btn:hover {
+      background-color: #2563eb; /* Darker blue for Details */
+    }
+    .input-error { border-color: #ef4444; }
+    .input-success { border-color: #10b981; }
+    .error-message, .info-message { font-size: 0.75rem; color: #ef4444; }
+    .info-message { color: #6b7280; }
+    .favorite-btn, .details-btn {
+      font-size: 0.875rem; /* Ensure consistent text size */
+    }
+  </style>
+   <!-- Header -->
+</head>
+<body class="bg-gray-100 font-sans" >
+  <header class="bg-blue-600 text-white p-4 shadow-md" dir="ltr">
+      <div
+        class="container mx-auto flex flex-col sm:flex-row justify-between items-center gap-4"
+      >
+        <!-- Logo and Site Name -->
+        <div class="flex items-center gap-4">
+          <img src="{% static 'img/رواق (1).gif' %}" alt="Logo" class="h-12"  />
+          <h1 class="text-xl sm:text-2xl font-bold">کتابخانه رواق</h1>
+        </div>
+
+        <!-- Navigation and Search -->
+<div class="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+ <form method="get" action="{% url 'website:home' %}" class="relative w-full sm:w-64">
+  <input
+    type="text"
+    name="q"                   {# عمیات کوئری سرچ با اسم "q" #}
+    placeholder="جستجوی کتاب..."
+    class="w-full pr-10 p-2 rounded-md text-black focus:outline-none focus:ring-2 focus:ring-blue-300 text-right"
+    dir="rtl"
+    value="{{ request.GET.q|default:'' }}"
+  />
+  <svg
+    class="w-5 h-5 absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 pointer-events-none"
+    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+  </svg>
+</form>
+
+</div>
+
+          <nav class="w-full sm:w-auto">
+            <ul class="flex flex-row sm:flex-row items-center gap-10 sm:gap-6">
+              <!-- Dropdown Menu -->
+              <li class="relative">
+                <button
+                  class="hover:text-gray-300 transition-colors duration-200 flex items-center gap-2"
+                  onclick="toggleDropdown(this)"
+                >
+                  دسته‌بندی
+                  <svg
+                    class="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M19 9l-7 7-7-7"
+                    />
+                  </svg>
+                </button>
+                <ul
+                  class="dropdown-menu absolute right-0 mt-2 w-48 bg-white text-black shadow-lg rounded-lg hidden transition-all duration-200 z-10 text-right"
+                >
+                  {% for cat in categories %}
+                    <li>
+                      <a
+                        href="{% url 'website:home' %}?cat={{ cat.id }}"
+                        class="block p-3 hover:bg-blue-100 rounded-lg transition-colors">
+                        {{ cat.name }}
+                      </a>
+                    </li>
+                  {% empty %}
+                    <li><span class="block p-3 text-gray-400">دسته‌ای ثبت نشده</span></li>
+                  {% endfor %}
+                </ul>
+              </li>
+
+              <!-- Favorites Icon -->
+            {% if request.user.is_authenticated %}
+              <li>
+                <a href="{% url 'website:home' %}?fav=1" class="hover:text-gray-300 transition-colors duration-200" title="فقط علاقه‌مندی‌ها">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                  </svg>
+                </a>
+              </li>
+
+              <!-- Login Icon -->
+              <li id="login-link">
+                <a href="{% url 'website:logout' %}" class="hover:text-gray-300 transition-colors duration-200" title="خروج">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M17 16l4-4m0 0l-4-4m4 4H7m5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h3a3 3 0 013 3v1"/>
+                  </svg>
+                </a>
+              </li>
+              {% else %}
+
+              <!-- Favorites Icon (وقتی لاگین نیست) -->
+  <li>
+    <a href="#login" data-open-modal="login" class="hover:text-gray-300 transition-colors duration-200" title="علاقه‌مندی‌ها (نیاز به ورود)">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+      </svg>
+    </a>
+  </li>
+
+  <!-- Login Icon (وقتی لاگین نیست) -->
+  <li id="login-link">
+    <a href="#login" data-open-modal="login" class="hover:text-gray-300 transition-colors duration-200" title="ورود">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+      </svg>
+    </a>
+  </li>
+
+  <!-- Register Icon (وقتی لاگین نیست) -->
+  <li id="register-link">
+    <a href="#register" data-open-modal="register" class="hover:text-gray-300 transition-colors duration-200" title="ثبت‌نام">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+      </svg>
+    </a>
+  </li>
+
+{% endif %}
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <!-- Login Modal -->
+<div id="login" class="fixed inset-0 bg-black bg-opacity-60 hidden flex items-center justify-center z-50 transition-opacity duration-300">
+  <div class="bg-white p-6 sm:p-8 rounded-xl shadow-2xl w-full max-w-md sm:max-w-lg mx-4">
+    <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-6 text-right">ورود</h2>
+
+    {% if login_error %}
+      <p class="bg-red-100 text-red-700 p-2 rounded mb-4 text-right">{{ login_error }}</p>
+    {% endif %}
+    {% if login_ok %}
+      <p class="bg-green-100 text-green-700 p-2 rounded mb-4 text-right">با موفقیت وارد شدید.</p>
+    {% endif %}
+
+    <form id="login-form" method="post" action="{% url 'website:login' %}" class="space-y-6" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="form_type" value="login" />
+      <input type="hidden" name="next" value="{{ request.get_full_path }}"/>
+      <div>
+        <label for="login-username" class="block text-sm font-medium text-gray-700 text-right mb-1">نام کاربری</label>
+        <input
+          id="login-username"
+          name="username"
+          type="text"
+          placeholder="نام کاربری"
+          class="p-3 w-full border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-right bg-gray-50 transition-colors duration-200"
+          required
+        />
+        <p id="login-username-error" class="text-red-600 text-sm mt-1 hidden"></p>
+      </div>
+
+      <div>
+        <label for="login-password" class="block text-sm font-medium text-gray-700 text-right mb-1">رمز عبور</label>
+        <input
+          id="login-password"
+          name="password"
+          type="password"
+          placeholder="رمز عبور"
+          class="p-3 w-full border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-right bg-gray-50 transition-colors duration-200"
+          required
+        />
+        <p id="login-password-error" class="text-red-600 text-sm mt-1 hidden"></p>
+      </div>
+
+       <!-- پیام‌های مخصوص لاگین -->
+      {% for message in messages %}
+        {% if 'login' in message.tags %}
+          <p class="mt-1 text-sm {% if message.level_tag == 'success' %}text-green-700 bg-green-100{% else %}text-red-700 bg-red-100{% endif %} p-2 rounded">
+            {{ message }}
+          </p>
+        {% endif %}
+      {% endfor %}
+
+      <div class="flex justify-end gap-3">
+        <button type="submit" class="bg-blue-600 text-white px-5 py-2.5 rounded-lg hover:bg-blue-700 transition-colors duration-200 shadow-md">ورود</button>
+        <button type="button" onclick="closeModal('login')" class="bg-gray-200 text-gray-900 px-5 py-2.5 rounded-lg hover:bg-gray-300 transition-colors duration-200">بستن</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Register Modal -->
+<div
+  id="register"
+  class="fixed inset-0 bg-black bg-opacity-60 hidden flex items-center justify-center z-50 transition-opacity duration-300"
+>
+  <div class="bg-white p-6 sm:p-8 rounded-xl shadow-2xl w-full max-w-md sm:max-w-lg mx-4">
+    <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-6 text-right">ثبت‌نام</h2>
+
+    {% if register_error %}
+      <p class="bg-red-100 text-red-700 p-2 rounded mb-4 text-right">{{ register_error }}</p>
+    {% endif %}
+    {% if register_ok %}
+      <p class="bg-green-100 text-green-700 p-2 rounded mb-4 text-right">ثبت‌نام با موفقیت انجام شد.</p>
+    {% endif %}
+
+    <!-- فرم ثبت‌نام (جدولی) -->
+    <form id="register-form" method="post" action="{% url 'website:register' %}" class="space-y-4" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="form_type" value="register" />
+      <input type="hidden" name="next" value="{{ request.get_full_path }}"/>
+
+      <table class="w-full border-separate border-spacing-y-3">
+        <tr>
+          <td class="text-right align-middle w-32 sm:w-40">
+            <label for="register-username" class="block text-sm font-medium text-gray-700">نام کاربری</label>
+          </td>
+          <td>
+            <input
+              id="register-username"
+              name="username"
+              type="text"
+              placeholder="نام کاربری"
+              class="p-3 w-full border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-right bg-gray-50 transition-colors duration-200"
+              required minlength="4"
+            />
+            <p class="info-message text-gray-600 text-sm mt-1">نام کاربری باید بیشتر از ۴ حرف باشد</p>
+            <p id="register-username-error" class="text-red-600 text-sm mt-1 hidden"></p>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="text-right align-middle">
+            <label for="register-password" class="block text-sm font-medium text-gray-700">رمز عبور</label>
+          </td>
+          <td>
+            <input
+              id="register-password"
+              name="password"
+              type="password"
+              placeholder="رمز عبور"
+              class="p-3 w-full border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-right bg-gray-50 transition-colors duration-200"
+              required minlength="4"
+            />
+            <p class="info-message text-gray-600 text-sm mt-1">
+              رمز باید بیشتر از ۴ حرف باشد و بهتر است ترکیبی از حروف و اعداد باشد
+            </p>
+             <p id="register-password-error" class="text-red-600 text-sm mt-1 hidden"></p>
+          </td>
+        </tr>
+      </table>
+
+      <!-- پیام‌های مخصوص ثبت‌نام -->
+      {% for message in messages %}
+        {% if 'register' in message.tags %}
+          <p class="mt-1 text-sm {% if message.level_tag == 'success' %}text-green-700 bg-green-100{% else %}text-red-700 bg-red-100{% endif %} p-2 rounded">
+            {{ message }}
+          </p>
+        {% endif %}
+      {% endfor %}
+
+      <div class="flex justify-end gap-3 pt-2">
+        <!-- ارسال فرم به سرور -->
+        <button type="submit"
+                class="bg-blue-600 text-white px-5 py-2.5 rounded-lg hover:bg-blue-700 transition-colors duration-200 shadow-md">
+          ثبت‌نام
+        </button>
+        <button type="button" onclick="closeModal('register')"
+                class="bg-gray-200 text-gray-900 px-5 py-2.5 rounded-lg hover:bg-gray-300 transition-colors duration-200">
+          بستن
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+    <!-- Favorites Modal -->
+    <div
+      id="favorites"
+      class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center"
+    >
+      <div class="bg-white p-6 rounded-md w-1/2">
+        <h2 class="text-xl font-bold mb-4">علاقه‌مندی‌ها</h2>
+        <div
+          id="favorites-list"
+          class="grid grid-cols-1 sm:grid-cols-2 gap-4"
+        ></div>
+        <button
+          type="button"
+          onclick="closeModal('favorites')"
+          class="bg-gray-300 text-black px-4 py-2 rounded-md mt-4"
+        >
+          بستن
+        </button>
+      </div>
+    </div>
+  </body>
+</html>
+
+  
+{% block content %}
+
+{% endblock %} 
+ <!-- Footer -->
+ <footer class="bg-blue-600 text-white py-12">
+  <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <!-- Contact Section -->
+      <div class="space-y-4">
+        <h3 class="text-2xl font-bold mb-4">تماس با ما</h3>
+        <p class="text-gray-300">آدرس: تهران، خیابان کتاب، پلاک ۱۲۳</p>
+        <p class="text-gray-300">تلفن: <a href="tel:02112345678" class="hover:text-blue-300">۰۲۱-۱۲۳۴۵۶۷۸</a></p>
+        <p class="text-gray-300">ایمیل: <a href="mailto:info@library.com" class="hover:text-blue-300">info@library.com</a></p>
+      </div>
+
+      <!-- Map Section -->
+      <div>
+        <h3 class="text-2xl font-bold mb-4">موقعیت ما</h3>
+        <div class="relative overflow-hidden rounded-lg">
+          <iframe
+            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3153.019238947963!2d51.40049631531653!3d35.68919798019295!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzXCsDQxJzIwLjkiTiA1McKwMjQnMDMuNCJF!5e0!3m2!1sen!2sus!4v1635781234567!5m2!1sen!2sus"
+            width="100%"
+            height="250"
+            class="border-0"
+            allowfullscreen=""
+            loading="lazy"
+          ></iframe>
+        </div>
+      </div>
+
+      <!-- Categories Section -->
+      <div>
+        <h3 class="text-2xl font-bold mb-4">دسته‌بندی کتاب‌ها</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div class="space-y-2">
+            <h4 class="font-semibold text-lg">بر اساس ژانر</h4>
+            <ul class="space-y-1">
+            {% for cat in categories %}
+              <li>
+                <a href="{% url 'website:home' %}?cat={{ cat.id }}"
+                 class="hover:text-blue-300 transition-colors">
+                 {{ cat.name }}
+                </a>
+              </li>
+              {% empty %}
+                <li><span class="text-gray-400">دسته‌ای ثبت نشده</span></li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div class="space-y-2">
+            <h4 class="font-semibold text-lg">بر اساس نویسنده</h4>
+            <ul class="space-y-1">
+              {% for author in authors %}
+              <li>
+                <a href="{% url 'website:home' %}?author={{ author }}" 
+                class="hover:text-blue-300 transition-colors">
+                {{ author }}
+                </a>
+              </li>
+              {% empty %}
+              <li><span class="text-gray-400">نویسنده‌ای ثبت نشده</span></li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Copyright -->
+    <div class="text-center mt-10 border-t border-gray-700 pt-6">
+      <p class="text-gray-400">کتابخانه آنلاین © ۱۴۰۴</p>
+    </div>
+  </div>
+</footer>
+
+<!-- JavaScript -->
+
+ <!-- باز شدن خودکار مودال با توجه به مسیج -->
+{% if messages %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    {% for message in messages %}
+      {% if 'login' in message.tags %}
+        var m = document.getElementById('login');
+        if (m) m.classList.remove('hidden');
+      {% endif %}
+      {% if 'register' in message.tags %}
+        var m2 = document.getElementById('register');
+        if (m2) m2.classList.remove('hidden');
+      {% endif %}
+    {% endfor %}
+  });
+</script>
+{% endif %}
+
+    <script>
+      function toggleDropdown() {
+        const dropdownMenu = document.querySelector(".dropdown-menu");
+        if (dropdownMenu) dropdownMenu.classList.toggle("active");
+      }
+
+      document.addEventListener("click", function (event) {
+        const dropdown = document.querySelector(".dropdown");
+        const dropdownMenu = document.querySelector(".dropdown-menu");
+        if (dropdown && dropdownMenu && !dropdown.contains(event.target)) {
+          dropdownMenu.classList.remove("active");
+        }
+      });
+
+      // Modal controls
+      document.addEventListener("click", function (e) {
+        const trigger = e.target.closest("[data-open-modal]");
+        if (trigger) {
+          e.preventDefault();
+          const id = trigger.getAttribute("data-open-modal");
+          const m = document.getElementById(id);
+          if (m) m.classList.remove("hidden");
+        }
+      });
+
+       // بستن مودال با آی‌دی
+  function closeModal(modalId) {
+    const m = document.getElementById(modalId);
+    if (m) m.classList.add('hidden');
+  }
+
+  // بستن با کلیک روی پس‌زمینه‌ی تیره
+  ['login', 'register'].forEach(id => {
+    const overlay = document.getElementById(id);
+    if (overlay) {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closeModal(id);
+      });
+    }
+  });
+
+  // بستن با کلید ESC
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeModal('login');
+      closeModal('register');
+    }
+  });
+
+
+(function () {
+  const MIN = 5;
+
+  function hasLetterAndNumber(s) {
+    return /[A-Za-z]/.test(s) && /\d/.test(s);
+  }
+
+  function setErr(input, errorEl, msg) {
+    input.classList.add('input-error');
+    input.classList.remove('input-success');
+    if (errorEl) {
+      errorEl.textContent = msg;
+      errorEl.classList.remove('hidden');
+    }
+    input.setAttribute('aria-invalid', 'true');
+  }
+
+  function setOk(input, errorEl) {
+    input.classList.remove('input-error');
+    input.classList.add('input-success');
+    if (errorEl) errorEl.classList.add('hidden');
+    input.removeAttribute('aria-invalid');
+  }
+
+  // --- ثبت‌نام ---
+  const rf = document.getElementById('register-form');
+  if (rf) {
+    const ru  = document.getElementById('register-username');
+    const rp  = document.getElementById('register-password');
+    const rue = document.getElementById('register-username-error');
+    const rpe = document.getElementById('register-password-error');
+
+    function validateRU() {
+      const v = (ru.value || '').trim();
+      if (v.length < MIN) { setErr(ru, rue, 'نام کاربری باید بیش از ۴ حرف باشد.'); return false; }
+      setOk(ru, rue); return true;
+    }
+
+    function validateRP() {
+      const v = (rp.value || '').trim();
+      if (v.length < MIN) { setErr(rp, rpe, 'رمز عبور باید بیش از ۴ حرف باشد.'); return false; }
+      if (!hasLetterAndNumber(v)) { setErr(rp, rpe, 'رمز باید شامل حروف و عدد باشد.'); return false; }
+      setOk(rp, rpe); return true;
+    }
+
+    ru.addEventListener('input', validateRU);
+    rp.addEventListener('input', validateRP);
+    rf.addEventListener('submit', function (e) {
+      const ok = validateRU() & validateRP(); // تک‌تک اجرا شوند
+      if (!ok) e.preventDefault();
+    });
+  }
+
+  // --- ورود ---
+  const lf = document.getElementById('login-form');
+  if (lf) {
+    const lu  = document.getElementById('login-username');
+    const lp  = document.getElementById('login-password');
+    const lue = document.getElementById('login-username-error');
+    const lpe = document.getElementById('login-password-error');
+
+    function validateLU() {
+      const v = (lu.value || '').trim();
+      if (v.length < MIN) { setErr(lu, lue, 'نام کاربری باید بیش از ۴ حرف باشد.'); return false; }
+      setOk(lu, lue); return true;
+    }
+
+    function validateLP() {
+      const v = (lp.value || '').trim();
+      if (!v) { setErr(lp, lpe, 'رمز عبور را وارد کنید.'); return false; }
+      setOk(lp, lpe); return true;
+    }
+
+    lu.addEventListener('input', validateLU);
+    lp.addEventListener('input', validateLP);
+    lf.addEventListener('submit', function (e) {
+      const ok = validateLU() & validateLP();
+      if (!ok) e.preventDefault();
+    });
+  }
+})();
+</script>

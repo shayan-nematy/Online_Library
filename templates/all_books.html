@@ -1,0 +1,102 @@
+{% extends "base.html" %} 
+{% block content %}
+{% load static %}
+<title>{% block title %}همهٔ کتاب‌ها | کتابخانه رواق{% endblock %}</title>
+  <!-- All Books Section -->
+  <section class="container mx-auto py-10">
+    <h2 class="text-3xl font-bold mb-6 text-center text-gray-800">همه کتاب‌ها</h2>
+
+    
+    <!-- Book List Preview -->
+<section class="container mx-auto py-10">
+  <!-- ظرف گرید -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-4">
+    {% for book in page_obj %}
+      <!-- هر تکرار یک کارت مستقل می‌سازد -->
+      <div id="book{{ forloop.counter }}" class="bg-white p-3 rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300">
+        <img
+          src="{{ book.image.url }}"
+          alt="{{ book.title }}"
+          class="w-full h-64 object-contain rounded-md"
+          loading="lazy" width="300" height="256"
+        />
+        <h3 class="text-sm font-semibold mt-2 text-gray-900">{{ book.title }}</h3>
+        <p class="text-gray-600 text-xs mt-1">نویسنده: {{ book.author }}</p>
+
+        <div class="flex justify-between mt-2 gap-2">
+          <a href="{% url 'website:book' book.title%}"
+             class="bg-blue-500 text-white flex-1 px-1 py-1 rounded-md text-center hover:bg-blue-600 transition-colors text-xs">
+            
+          </a>
+          {% if request.user.is_authenticated %}
+  <form method="post" action="{% url 'website:toggle_favorite' book.pk %}" class="flex-1">
+    {% csrf_token %}
+    <button type="submit"
+            class="bg-green-500 text-white flex-1 px-1 py-1 rounded-md text-center hover:bg-green-600 transition-colors text-xs w-full">
+      {% if book.id in favorite_ids %}
+        حذف از علاقه‌مندی‌ها
+      {% else %}
+        اضافه به علاقه‌مندی‌ها
+      {% endif %}
+    </button>
+  </form>
+{% else %}
+  <a href="#login" data-open-modal="login"
+     class="bg-green-500 text-white flex-1 px-1 py-1 rounded-md text-center hover:bg-green-600 transition-colors text-xs">
+    اضافه به علاقه‌مندی‌ها
+  </a>
+{% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <p class="col-span-3 text-center text-gray-500">کتابی یافت نشد.</p>
+    {% endfor %}
+  </div>
+</section>
+
+ {# ------------------ Paginator ------------------ #}
+  {% if is_paginated %}
+    <nav class="mt-8 mb-12 container mx-auto px-4 flex items-center justify-center relative z-10"
+     aria-label="Pagination">
+      <ul class="inline-flex items-center space-x-1 rtl:space-x-reverse">
+
+        {# قبلی #}
+        {% if page_obj.has_previous %}
+          <li>
+            <a class="px-3 py-2 rounded-md border text-sm hover:bg-gray-50"
+               href="?{% if base_query %}{{ base_query }}&{% endif %}page={{ page_obj.previous_page_number }}"
+               aria-label="صفحه قبل">قبلی</a>
+          </li>
+        {% else %}
+          <li><span class="px-3 py-2 rounded-md border text-sm text-gray-400 cursor-not-allowed">قبلی</span></li>
+        {% endif %}
+
+        {% for num in paginator.page_range %}
+          {% if num == page_obj.number %}
+            <li>
+              <span class="px-3 py-2 rounded-md border bg-blue-600 text-white text-sm">{{ num }}</span>
+            </li>
+          {% else %}
+            <li>
+              <a class="px-3 py-2 rounded-md border text-sm hover:bg-gray-50"
+                 href="?{% if base_query %}{{ base_query }}&{% endif %}page={{ num }}">{{ num }}</a>
+            </li>
+          {% endif %}
+        {% endfor %}
+
+        {# بعدی #}
+        {% if page_obj.has_next %}
+          <li>
+            <a class="px-3 py-2 rounded-md border text-sm hover:bg-gray-50"
+               href="?{% if base_query %}{{ base_query }}&{% endif %}page={{ page_obj.next_page_number }}"
+               aria-label="صفحه بعد">بعدی</a>
+          </li>
+        {% else %}
+          <li><span class="px-3 py-2 rounded-md border text-sm text-gray-400 cursor-not-allowed">بعدی</span></li>
+        {% endif %}
+
+      </ul>
+    </nav>
+  {% endif %}
+
+{% endblock %}
